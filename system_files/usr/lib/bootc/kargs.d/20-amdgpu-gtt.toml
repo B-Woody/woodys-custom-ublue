@@ -1,0 +1,18 @@
+# AMD Strix Point (Ryzen AI 9 HX 370 / Radeon 890M) unified-memory tuning.
+#
+# Expands the GTT-backed memory the iGPU can address, so that after the BIOS
+# UMA frame buffer is minimised the GPU can still use most of the RAM pool
+# dynamically. On unified memory this beats a large fixed carve-out: same
+# bandwidth, but no RAM permanently reserved away from the OS.
+#
+# Pages = MiB * 256 (4 KiB pages). 73728 MiB = 72 GiB (~3/4 of 96 GB).
+#
+# Companion settings (NOT baked into the image):
+#   - BIOS: set the iGPU/UMA frame buffer to minimum (~512 MB)
+#   - ~/.drirc: radv_enable_unified_heap_on_apu=true  (exposes one DEVICE_LOCAL
+#     heap = GTT size to games and to llama.cpp/ramalama)
+kargs = [
+  "amdgpu.gttsize=73728",
+  "ttm.pages_limit=18874368",
+  "ttm.page_pool_size=18874368",
+]
