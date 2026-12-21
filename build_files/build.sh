@@ -68,15 +68,14 @@ systemctl enable sshd
 # systemctl enable libvirtd
 systemctl enable bazzite-libvirtd-setup.service
 
-# Kernel Samepage Merging (KSM) for VM RAM savings.
-# ksmtuned is NOT enabled directly any more: on a laptop that is mostly VM-free
-# its scanning threads burn CPU for nothing. fw13-ksm-vm-gate.service starts it
-# only while libvirt VMs are actually running (and its timer re-checks every
-# 5 min). ksmtuned.conf still tunes the coefficient when it IS running.
-systemctl enable fw13-ksm-vm-gate.service fw13-ksm-vm-gate.timer
+# The preset prevents new package installs from enabling KSM at boot. Also
+# remove any enablement inherited from the base image; the VM gate owns both
+# units, and /etc/ksmtuned.conf still controls tuning during VM sessions.
+systemctl disable ksm.service ksmtuned.service
+systemctl enable fw13-ksm-vm-gate.timer
 
-## Framework 13 AMD power tuning (2026-10)
-## Kernel args: amd_pstate=guided, amdgpu.abmlevel=2 (see 10-hardening.toml).
+## Framework 13 AMD power tuning
+## CPU scaling follows the base kernel; amdgpu.abmlevel=2 (see 10-hardening.toml).
 ## Wakeup suppression: system_files/usr/lib/udev/rules.d/99-fw13-wakeup.rules.
 ## Hibernation is deliberately disabled (sleep.conf.d/10-no-hibernation.conf):
 ## it cannot work on this machine (zram-only swap, no resume=) and it conflicts

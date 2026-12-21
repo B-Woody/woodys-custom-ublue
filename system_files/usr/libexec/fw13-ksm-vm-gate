@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+
+# Match the guest process names Fedora's ksmtuned recognises. Read comm rather
+# than argv so we don't match our own command or start KSM for qemu-img.
+for comm in /proc/[0-9]*/comm; do
+    { IFS= read -r name < "$comm"; } 2>/dev/null || continue
+    case "$name" in
+        qemu-system-*|qemu-kvm|qemu:?*)
+            # Requires=ksm.service starts the scanner alongside the tuner.
+            exec /usr/bin/systemctl start ksmtuned.service
+            ;;
+    esac
+done
+
+# Stopping only ksmtuned leaves ksm.service active and can leave ksmd scanning.
+# ksm.service's ExecStop turns scanning off without undoing merged pages.
+exec /usr/bin/systemctl stop ksmtuned.service ksm.service
