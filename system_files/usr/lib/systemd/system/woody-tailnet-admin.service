@@ -1,0 +1,12 @@
+[Unit]
+Description=Restrict inbound SSH and Cockpit to Tailscale and loopback
+# Socket units start before basic.target, so the guard must be startable earlier.
+DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service
+Before=shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /usr/lib/nftables/woody-tailnet-admin.nft

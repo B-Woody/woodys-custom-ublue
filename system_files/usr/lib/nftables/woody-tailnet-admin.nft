@@ -1,0 +1,10 @@
+# Replace only this table, atomically; do not touch firewalld or Tailscale rules.
+destroy table inet woody_tailnet_admin
+
+table inet woody_tailnet_admin {
+    chain input {
+        type filter hook input priority -5; policy accept;
+        # Match the interface name even if tailscale0 does not exist at boot.
+        tcp dport { 22, 9090 } iifname != { "lo", "tailscale0" } counter drop
+    }
+}
