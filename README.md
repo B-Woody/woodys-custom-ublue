@@ -12,7 +12,7 @@ Built on the [Universal Blue image template](https://github.com/ublue-os/image-t
 
 * Skateboard Plymouth boot theme
 * Extra DNF packages: `tmux` `htop` `netcat` `socat` `radeontop`, `podman-compose`, `cockpit{-system,-machines,-ostree,-podman,-selinux,-networkmanager,-storaged,-composer}`, `@virtualization` (qemu-kvm/libvirt), `ksmtuned`; `node-exporter` installed but deliberately not enabled (a laptop doesn't need scraping)
-* Kernel hardening: SecureBlue-derived sysctls + pruned kargs (`system_files/usr/lib/bootc/kargs.d/10-hardening.toml`)
+* Kernel hardening: SecureBlue-derived sysctls + pruned kargs (`system_files/usr/lib/bootc/kargs.d/10-hardening.toml`); TCP SACK/DSACK/timestamps kept enabled (`system_files/usr/lib/sysctl.d/90-woody-tcp-performance.conf`) — SecureBlue disables them, which collapses high-RTT CDN downloads (~20× slower)
 * **Framework 13 power tuning** (2026-10): `amd_pstate=guided`, `amdgpu.abmlevel=2`, keyboard wakeup suppression, KSM gated to running VMs, hibernation disabled — see below
 * Framework 13 internal microphone fix: blacklist the AMD ACP audio modules (`system_files/usr/lib/modprobe.d/fw13-acp-mic-blacklist.conf`) to stop the phantom `acp-pdm-mach` card the BIOS wrongly advertises; see [Framework issue #11](https://github.com/NorrisWu0/dotfile/issues/11) / [FrameworkComputer/SoftwareFirmwareIssueTracker#166](https://github.com/FrameworkComputer/SoftwareFirmwareIssueTracker/issues/166)
 * Network: per-connection MAC randomisation; firewalld with a strict `FedoraServer` default zone (SSH + Cockpit), a `home` zone for Steam Remote Play + Cockpit (bind SSIDs: `nmcli connection modify "<ssid>" connection.zone home`), and `tailscale0` trusted; `sshd`, Cockpit and `tailscaled` enabled
