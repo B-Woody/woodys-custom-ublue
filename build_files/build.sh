@@ -20,7 +20,7 @@ set -ouex pipefail
 
 ## Install extra DNF Packages
 dnf5 install -y \
-tmux htop netcat socat radeontop node-exporter podman-compose ksmtuned qemu-kvm libvirt libvirt-daemon-common libvirt-daemon-kvm libvirt-ssh-proxy libvirt-dbus libvirt-daemon-driver-qemu libguestfs-tools \
+tmux htop netcat socat radeontop node-exporter nftables podman-compose ksmtuned qemu-kvm libvirt libvirt-daemon-common libvirt-daemon-kvm libvirt-ssh-proxy libvirt-dbus libvirt-daemon-driver-qemu libguestfs-tools \
 cockpit{-system,-machines,-ostree,-podman,-selinux,-networkmanager,-storaged,-composer} \
 @virtualization
 
@@ -33,10 +33,8 @@ systemctl disable docker.socket docker.service 2>/dev/null || true
 dnf5 remove -y containerd.io docker-buildx-plugin docker-ce docker-ce-cli docker-compose-plugin
 rm -f /etc/systemd/system/sockets.target.wants/docker.socket
 
-## Cockpit re-enabled now that the firewalld config below is in place
+## SSH and Cockpit require the tailnet ingress guard before listening.
 systemctl enable cockpit.socket
-
-## SSH server: Bazzite ships sshd disabled by default; I want remote access
 systemctl enable sshd
 
 # Cool GNOME Dynamic Wallpapers
@@ -97,14 +95,19 @@ systemctl mask displaylink.service 2>/dev/null || true
 # Enable the hardware limit service on boot
 systemctl enable fw-hardware-charge-limit.service
 
-## Firewalld: strict default zone + home zone (Steam/Cockpit) + trusted tailnet
+## Keep the normal firewalld policy and Steam Remote Play on the home zone.
+## The ingress guard also covers broader zones and locally overridden rules.
 systemctl enable firewalld
-firewall-offline-cmd --set-default-zone=FedoraServer
-## Home zone: stock already has ssh, mdns, dhcpv6-client; add Steam Remote Play + Cockpit.
+default_zone=$(firewall-offline-cmd --get-default-zone)
+if [[ "$default_zone" != FedoraServer ]]; then
+    firewall-offline-cmd --set-default-zone=FedoraServer
+fi
+for zone in FedoraServer home; do
+    firewall-offline-cmd --zone="$zone" --remove-service-from-zone=ssh --remove-service-from-zone=cockpit
+done
 ## Bind home Wi-Fi SSIDs once, on the laptop:  nmcli connection modify "<ssid>" connection.zone home
-firewall-offline-cmd --zone=home --add-service=cockpit
 firewall-offline-cmd --zone=home --add-service=steam
-## Trust the tailnet interface (applies when Tailscale brings it up)
+## Preserve existing access on tailscale0 when Tailscale brings it up.
 firewall-offline-cmd --zone=trusted --add-interface=tailscale0
 
 ## Apply GNOME config tweaks
