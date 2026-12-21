@@ -1,0 +1,3 @@
+# The VM gate starts these on demand. Override Fedora's 90-default.preset.
+disable ksm.service
+disable ksmtuned.service

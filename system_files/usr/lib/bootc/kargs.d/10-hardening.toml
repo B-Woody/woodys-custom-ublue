@@ -21,21 +21,15 @@
 #                              TLB invalidation flushes per-unmap and keeps the IOMMU busy;
 #                              lazy is the upstream default precisely because strict costs
 #                              throughput/power for negligible real-world benefit.
-#   amd_pstate=guided       -> ADDED. Gives the power-profile EPP hints (tuned-ppd on
-#                              Bazzite) more influence than the fully-autonomous,
-#                              performance-biased default ("active"). FW13 AMD users
-#                              report lower idle discharge; the size of the win varies
-#                              (the dramatic "halved power" reports come from systems
-#                              not using amd_pstate at all — not this case).
-#                              Alternatives: "active" (kernel default) or "passive"
-#                              (legacy; known to misbehave on some AMD laptops).
+#   amd_pstate              -> follow the base kernel (active on this Bazzite build).
+#                              The former guided override hid the EPP control that
+#                              TuneD's power profiles use to bias the CPU.
 #   amdgpu.abmlevel=2       -> ADDED. Adaptive Backlight Management — a panel-side algorithm
 #                              that trims backlight power on dark content (~0.3-1W). Level 2
 #                              is the usual "no visible degradation" sweet spot; 3-4 are
 #                              visibly aggressive on light content. Set 0 to disable
 #                              (kernel 6.8+ exposes a runtime DRM property too).
 kargs = [
-  "amd_pstate=guided",
   "amdgpu.abmlevel=2",
   "init_on_alloc=1",
   "iommu=force",
