@@ -26,8 +26,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check_base:
+    name: Check for a new bazzite base image
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.compare.outputs.build }}
+      base_digest: ${{ steps.base.outputs.digest }}
+    steps:
+      - name: Install skopeo
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq skopeo
+
+      - name: Get the current bazzite base digest
+        id: base
+        run: |
+          digest=$(skopeo inspect docker://ghcr.io/ublue-os/bazzite-dx:stable --format '{{.Digest}}')
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "bazzite-dx:stable digest: $digest"
+
+      - name: Compare with the published image
+        id: compare
+        env:
+          BASE_DIGEST: ${{ steps.base.outputs.digest }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
+          current=$(skopeo inspect "docker://${image}:latest" \
+            --format '{{ index .Labels "org.opencontainers.image.base.digest" }}' 2>/dev/null || true)
+          echo "base=$BASE_DIGEST current=$current"
+          if [ "$current" = "$BASE_DIGEST" ]; then
+            echo "No new bazzite base image; skipping the build."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "A new bazzite base image is available; building."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build_push:
     name: Build and push image
+    needs: check_base
+    if: needs.check_base.outputs.build == 'true'
     runs-on: ubuntu-24.04
 
     permissions:
@@ -110,6 +152,7 @@ jobs:
             io.artifacthub.package.logo-url=${{ env.IMAGE_LOGO_URL }}
             io.artifacthub.package.prerelease=false
             containers.bootc=1
+            org.opencontainers.image.base.digest=${{ needs.check_base.outputs.base_digest }}
           sep-tags: " "
           sep-annotations: " "
 
