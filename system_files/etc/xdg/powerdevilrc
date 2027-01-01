@@ -1,0 +1,21 @@
+# System defaults for KDE PowerDevil (Framework 13 / Woody).
+# KDE merges per-user ~/.config/powerdevilrc on top of these defaults.
+# On battery, step the CPU/GPU profile down to power-saver; Performance on AC.
+# The run-script hook trims the internal panel to 60 Hz on battery via
+# /usr/libexec/fw13-display-refresh (it keeps 120 Hz if Performance is active,
+# and skips when eDP-1 is disabled, e.g. docked).
+
+[AC][Performance]
+PowerProfile=performance
+
+[Battery][Performance]
+PowerProfile=power-saver
+
+[AC][RunScript]
+ProfileLoadCommand=/usr/libexec/fw13-display-refresh ac
+
+[Battery][RunScript]
+ProfileLoadCommand=/usr/libexec/fw13-display-refresh battery
+
+[LowBattery][RunScript]
+ProfileLoadCommand=/usr/libexec/fw13-display-refresh battery

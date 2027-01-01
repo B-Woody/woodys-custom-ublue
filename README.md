@@ -27,6 +27,7 @@ Battery pass for the AMD Ryzen AI 300 mainboard. Short version — details live 
 - **CPU/display:** Use Bazzite’s default AMD P-State mode so TuneD can set Energy Performance Preference (EPP). `amdgpu.abmlevel=2` still trims panel backlight on dark content. The `balanced-battery-bazzite` profile is overridden to include TuneD’s `balanced-battery`, so Balanced-on-battery also gets `balance_power` EPP.
 - **Wakeup suppression:** the internal keyboard and touchpad no longer wake it — stops spurious bag-wakeups. Opening the lid still resumes it (the lid-switch half of the keyboard rule was dropped in 2026-10; the touchpad rule comes from Bluefin).
 - **Charge limit:** a boot service sets the Framework EC limit to 80% and mirrors the 80/70 stop/start thresholds into sysfs.
+- **KDE profiles / display refresh:** system PowerDevil defaults set Performance on AC and Power Saver on battery; `/usr/libexec/fw13-display-refresh` (wired into PowerDevil and login autostart) drops the internal panel to 60 Hz on battery, back to 120 Hz on AC, skips when docked, and keeps 120 Hz while Performance is active.
 - **KSM:** The gate checks for QEMU guests on boot and every five minutes, and stops both the tuner and the scanner when no guest is running.
 - **Hibernation is deliberately disabled** (`sleep.conf.d/10-no-hibernation.conf`): it weakens the Secure Boot anti-tamper posture (unsigned resume image) and could never work here anyway (zram-only swap, no `resume=`). Plain suspend is unaffected.
 
