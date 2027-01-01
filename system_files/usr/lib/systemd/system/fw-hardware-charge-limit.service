@@ -6,6 +6,10 @@ DefaultDependencies=no
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/framework_tool --driver cros-ec --charge-limit 80
+# Kernel 7.3.9 resets the cros_charge_control cached thresholds to 0/100 at
+# probe. Mirror the 80/70 window into sysfs so it is deterministic at boot;
+# write END first so the intermediate state never exceeds 80%.
+ExecStart=/usr/bin/sh -c 'echo 80 > /sys/class/power_supply/BAT1/charge_control_end_threshold && echo 70 > /sys/class/power_supply/BAT1/charge_control_start_threshold'
 RemainAfterExit=yes
 
 [Install]

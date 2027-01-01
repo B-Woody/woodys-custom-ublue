@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Framework 13 display refresh at login
+Comment=Set internal panel refresh rate for the current power source
+Exec=/usr/libexec/fw13-display-refresh --login
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

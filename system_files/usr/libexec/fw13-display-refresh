@@ -1,0 +1,56 @@
+#!/bin/bash
+# Framework 13 internal-panel refresh helper for KDE PowerDevil Run Script.
+# Usage: fw13-display-refresh [ac|battery|auto|--login]
+set -u
+
+if [ "${1:-}" = "--login" ]; then
+    sleep 5
+    set -- auto
+fi
+
+mode="${1:-auto}"
+if [ "$mode" = "auto" ]; then
+    if [ "$(cat /sys/class/power_supply/ACAD/online 2>/dev/null)" = "1" ]; then
+        mode=ac
+    else
+        mode=battery
+    fi
+fi
+
+# On battery, keep 120 Hz when the Performance profile is deliberately active
+# (e.g. gaming); only trim refresh in the efficiency profiles.
+if [ "$mode" = "battery" ]; then
+    if tuned-adm active 2>/dev/null | grep -q "throughput-performance"; then
+        mode=ac
+    fi
+fi
+
+XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+        if [ -S "$s" ]; then
+            WAYLAND_DISPLAY="$(basename "$s")"
+            export WAYLAND_DISPLAY
+            break
+        fi
+    done
+fi
+[ -n "${WAYLAND_DISPLAY:-}" ] || exit 0
+
+out="$(kscreen-doctor -o 2>/dev/null)" || exit 0
+
+# Only touch eDP-1 when it is currently enabled (skip docked / lid-closed).
+printf '%s\n' "$out" | awk '
+    /^Output: / { in_edp = ($0 ~ / eDP-1 /); next }
+    in_edp && /^[[:space:]]*enabled$/ { found = 1; exit }
+    END { exit(found ? 0 : 1) }
+' || exit 0
+
+if [ "$mode" = "battery" ]; then
+    target="2880x1920@60"
+else
+    target="2880x1920@120"
+fi
+
+kscreen-doctor "output.eDP-1.mode.$target" >/dev/null 2>&1
