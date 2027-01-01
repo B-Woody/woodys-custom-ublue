@@ -74,7 +74,8 @@ systemctl enable fw13-ksm-vm-gate.timer
 
 ## Framework 13 AMD power tuning
 ## CPU scaling follows the base kernel; amdgpu.abmlevel=2 (see 10-hardening.toml).
-## Wakeup suppression: system_files/usr/lib/udev/rules.d/99-fw13-wakeup.rules.
+## Balanced-on-battery EPP: system_files/usr/lib/tuned/profiles/balanced-battery-bazzite/tuned.conf.
+## Wakeup suppression: 99-fw13-wakeup.rules (keyboard) and 50-framework13-wakeup.rules (touchpad).
 ## Hibernation is deliberately disabled (sleep.conf.d/10-no-hibernation.conf):
 ## it cannot work on this machine (zram-only swap, no resume=) and it conflicts
 ## with the Secure Boot anti-tamper requirement (unsigned resume image).
@@ -113,8 +114,8 @@ firewall-offline-cmd --zone=trusted --add-interface=tailscale0
 ## Apply GNOME config tweaks
 dconf update
 
-## Remove autostart files
-# rm /etc/skel/.config/autostart/steam.desktop
+## Remove Steam autostart (Bazzite-dx ships it; Woody starts Steam manually)
+rm -f /etc/xdg/autostart/steam.desktop /etc/skel/.config/autostart/steam.desktop
 
 #  Get kernel version and build initramfs
 KERNEL_VERSION="$(dnf5 repoquery --installed --queryformat='%{evr}.%{arch}' kernel)"
