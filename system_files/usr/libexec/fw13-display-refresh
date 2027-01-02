@@ -20,6 +20,8 @@ fi
 # On battery, keep 120 Hz when the Performance profile is deliberately active
 # (e.g. gaming); only trim refresh in the efficiency profiles.
 if [ "$mode" = "battery" ]; then
+    # Give tuned-ppd a moment to apply the battery profile after the AC event.
+    sleep 1
     if tuned-adm active 2>/dev/null | grep -q "throughput-performance"; then
         mode=ac
     fi
@@ -38,7 +40,8 @@ if [ -z "${WAYLAND_DISPLAY:-}" ]; then
 fi
 [ -n "${WAYLAND_DISPLAY:-}" ] || exit 0
 
-out="$(kscreen-doctor -o 2>/dev/null)" || exit 0
+# kscreen-doctor -o emits ANSI colour codes; strip them before parsing.
+out="$(kscreen-doctor -o 2>/dev/null | sed $'s/\x1b\\[[0-9;]*[a-zA-Z]//g')" || exit 0
 
 # Only touch eDP-1 when it is currently enabled (skip docked / lid-closed).
 printf '%s\n' "$out" | awk '
@@ -53,4 +56,6 @@ else
     target="2880x1920@120"
 fi
 
-kscreen-doctor "output.eDP-1.mode.$target" >/dev/null 2>&1
+if kscreen-doctor "output.eDP-1.mode.$target" >/dev/null 2>&1; then
+    logger -t fw13-display-refresh "switched eDP-1 to $target (mode=$mode)" 2>/dev/null || true
+fi
